@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Orçamento Doméstico</title>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #eef1f5;
+      color: #333;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.dark {
+      background: #1e1f24;
+      color: #e6e6e6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #4b79ff, #6a9bff);
+      color: #fff;
+      padding: 20px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 4px solid #3a5fe0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 600;
+    }
+
+    header p {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 0.9rem;
+    }
+
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 25px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    body.dark .container {
+      background: #2a2b31;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .card {
+      background: #fafafa;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      flex: 1 1 260px;
+    }
+
+    body.dark .card {
+      background: #2f3036;
+      border-color: #444;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:not(.btn-secondary):not(.btn-danger) {
+      background: #4b79ff;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #7f8c8d;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: #e74c3c;
+      color: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .summary {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .summary-item {
+      flex: 1;
+      background: #f7f9fc;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+
+    canvas {
+      background: #fff;
+      padding: 10px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Controle de Orçamento Doméstico</h1>
+    <p>Entradas, saídas, gráficos, relatórios e PWA</p>
+  </div>
+
+  <div class="theme-toggle">
+    <label for="toggleTema">Modo escuro</label>
+    <input type="checkbox" id="toggleTema" />
+  </div>
+</header>
+
+<div class="container">
+  <h2>Lançamentos</h2>
+
+  <div class="flex">
+
+    <!-- Formulário de lançamento -->
+    <div class="card">
+      <h3>Novo lançamento</h3>
+
+      <label for="tipo">Tipo</label>
+      <select id="tipo">
+        <option value="entrada">Entrada</option>
+        <option value="saida">Saída</option>
+      </select>
+
+      <label for="categoria">Categoria</label>
+      <select id="categoria"></select>
+
+      <label for="descricao">Descrição</label>
+      <input type="text" id="descricao" placeholder="Ex: Conta de luz de janeiro" />
+
+      <label for="valor">Valor (R$)</label>
+      <input type="text" id="valor" placeholder="Ex: 125,90" />
+
+      <label for="data">Data</label>
+      <input type="date" id="data" />
+
+      <button id="btnAdicionar">Adicionar lançamento</button>
+    </div>
+
+    <!-- Cadastro de categorias -->
+    <div class="card">
+      <h3>Categorias personalizadas</h3>
+
+      <label for="novaCategoria">Nome da categoria</label>
+      <input type="text" id="novaCategoria" placeholder="Ex: Internet, Transporte..." />
+
+      <label for="iconeCategoria">Ícone da categoria</label>
+      <select id="iconeCategoria">
+        <option value="fa-solid fa-droplet">💧 Água</option>
+        <option value="fa-solid fa-lightbulb">💡 Luz</option>
+        <option value="fa-solid fa-cart-shopping">🛒 Mercado</option>
+        <option value="fa-solid fa-house">🏠 Aluguel</option>
+        <option value="fa-solid fa-wifi">📶 Internet</option>
+        <option value="fa-solid fa-car">🚗 Transporte</option>
+        <option value="fa-solid fa-kit-medical">💊 Saúde</option>
+        <option value="fa-solid fa-gamepad">🎮 Lazer</option>
+        <option value="fa-solid fa-screwdriver-wrench">🛠️ Manutenção</option>
+        <option value="fa-solid fa-graduation-cap">🎓 Educação</option>
+        <option value="fa-solid fa-utensils">🍽️ Restaurante</option>
+        <option value="fa-solid fa-shirt">👕 Roupas</option>
+        <option value="fa-solid fa-paw">🐾 Animais</option>
+        <option value="fa-solid fa-plane">✈️ Viagem</option>
+        <option value="fa-solid fa-building-columns">🏦 Banco</option>
+        <option value="fa-solid fa-briefcase">💼 Trabalho</option>
+        <option value="fa-solid fa-gift">🎁 Presentes</option>
+        <option value="fa-solid fa-mobile-screen">📱 Celular</option>
+        <option value="fa-solid fa-gas-pump">⛽ Combustível</option>
+        <option value="fa-solid fa-star">⭐ Outros</option>
+      </select>
+
+      <button id="btnAdicionarCategoria" class="btn-secondary">Adicionar categoria</button>
+
+      <h4 style="margin-top: 15px;">Categorias atuais</h4>
+      <ul id="listaCategorias"></ul>
+    </div>
+
+    <!-- Resumo -->
+    <div class="card">
+      <h3>Resumo</h3>
+
+      <div class="summary">
+        <div class="summary-item">
+          <span>Total de Entradas</span>
+          <strong id="totalEntradas">R$ 0,00</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Total de Saídas</span>
+          <strong id="totalSaidas">R$ 0,00</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Saldo</span>
+          <strong id="saldo">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <h4 style="margin-top: 15px;">Filtros</h4>
+
+      <div class="filters">
+        <div>
+          <label for="filtroMes">Mês</label>
+          <select id="filtroMes">
+            <option value="">Todos</option>
+            <option value="1">Janeiro</option>
+            <option value="2">Fevereiro</option>
+            <option value="3">Março</option>
+            <option value="4">Abril</option>
+            <option value="5">Maio</option>
+            <option value="6">Junho</option>
+            <option value="7">Julho</option>
+            <option value="8">Agosto</option>
+            <option value="9">Setembro</option>
+            <option value="10">Outubro</option>
+            <option value="11">Novembro</option>
+            <option value="12">Dezembro</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filtroAno">Ano</label>
+          <input type="number" id="filtroAno" placeholder="Ex: 2025" />
+        </div>
+
+        <div>
+          <button id="btnAplicarFiltro" class="btn-secondary">Aplicar filtro</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficos -->
+  <div class="flex" style="margin-top: 25px;">
+    <div class="card">
+      <h3>Despesas por categoria (Pizza)</h3>
+      <canvas id="graficoCategorias" height="200"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>Evolução do saldo</h3>
+      <canvas id="graficoEvolucao" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 25px;">
+    <h3>Gastos por categoria (Barras)</h3>
+    <canvas id="graficoBarras" height="200"></canvas>
+  </div>
+<!-- Tabela de lançamentos -->
+<div style="margin-top: 25px;">
+  <h2>Lista de lançamentos</h2>
+
+  <table id="tabelaLancamentos">
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Tipo</th>
+        <th>Categoria</th>
+        <th>Descrição</th>
+        <th>Valor (R$)</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+
+    <tbody></tbody>
+
+    <tfoot>
+      <tr>
+        <td colspan="4">Total de Entradas</td>
+        <td id="tfootEntradas">R$ 0,00</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td colspan="4">Total de Saídas</td>
+        <td id="tfootSaidas">R$ 0,00</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td colspan="4">Saldo</td>
+        <td id="tfootSaldo">R$ 0,00</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="actions">
+    <button class="btn-secondary" id="btnExportarCSV">Exportar CSV</button>
+    <button class="btn-secondary" id="btnExportarPDF">Exportar PDF</button>
+    <button class="btn-secondary" id="btnImprimir">Imprimir</button>
+    <button class="btn-secondary" id="btnBackup">Backup</button>
+    <button class="btn-secondary" id="btnRestaurar">Restaurar</button>
+    <input type="file" id="inputRestaurar" accept=".json" style="display:none;" />
+    <button class="btn-danger" id="btnLimpar">Limpar tudo</button>
+  </div>
+</div>
+</div> <!-- fecha container -->
+
+<script>
+/* -----------------------------------------
+   CONSTANTES DE STORAGE
+----------------------------------------- */
+const STORAGE_KEY = "orcamento_domestico_lancamentos";
+const STORAGE_CATEGORIAS_KEY = "orcamento_domestico_categorias";
+const STORAGE_TEMA_KEY = "orcamento_domestico_tema";
+
+/* -----------------------------------------
+   VARIÁVEIS GLOBAIS
+----------------------------------------- */
+let lancamentos = [];
+let categorias = [];
+let graficoCategorias = null;
+let graficoEvolucao = null;
+let graficoBarras = null;
+
+/* -----------------------------------------
+   FUNÇÃO: FORMATAR MOEDA
+----------------------------------------- */
+function formatarMoeda(valor) {
+  return valor.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+/* -----------------------------------------
+   CARREGAR DADOS DO LOCALSTORAGE
+----------------------------------------- */
+function carregarDados() {
+  const dados = localStorage.getItem(STORAGE_KEY);
+  lancamentos = dados ? JSON.parse(dados) : [];
+
+  const cat = localStorage.getItem(STORAGE_CATEGORIAS_KEY);
+  if (cat) {
+    categorias = JSON.parse(cat);
+  } else {
+    categorias = [
+      { nome: "Água", icone: "fa-solid fa-droplet" },
+      { nome: "Luz", icone: "fa-solid fa-lightbulb" },
+      { nome: "Mercado", icone: "fa-solid fa-cart-shopping" },
+      { nome: "Aluguel", icone: "fa-solid fa-house" },
+      { nome: "Outras", icone: "fa-solid fa-star" }
+    ];
+  }
+
+  /* GARANTIR QUE TODAS AS CATEGORIAS TENHAM ÍCONE */
+  categorias = categorias.map(c => ({
+    nome: c.nome,
+    icone: c.icone ? c.icone : "fa-solid fa-star"
+  }));
+
+  const tema = localStorage.getItem(STORAGE_TEMA_KEY);
+  if (tema === "dark") {
+    document.body.classList.add("dark");
+    document.getElementById("toggleTema").checked = true;
+  }
+}
+
+/* -----------------------------------------
+   SALVAR DADOS
+----------------------------------------- */
+function salvarDados() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(lancamentos));
+}
+
+function salvarCategorias() {
+  localStorage.setItem(STORAGE_CATEGORIAS_KEY, JSON.stringify(categorias));
+}
+
+/* -----------------------------------------
+   RESUMO
+----------------------------------------- */
+function atualizarResumo(lista) {
+  let entradas = 0;
+  let saídas = 0;
+
+  lista.forEach(l => {
+    if (l.tipo === "entrada") entradas += l.valor;
+    else saídas += l.valor;
+  });
+
+  const saldo = entradas - saídas;
+
+  document.getElementById("totalEntradas").textContent = formatarMoeda(entradas);
+  document.getElementById("totalSaidas").textContent = formatarMoeda(saídas);
+  document.getElementById("saldo").textContent = formatarMoeda(saldo);
+
+  document.getElementById("tfootEntradas").textContent = formatarMoeda(entradas);
+  document.getElementById("tfootSaidas").textContent = formatarMoeda(saídas);
+  document.getElementById("tfootSaldo").textContent = formatarMoeda(saldo);
+}
+
+/* -----------------------------------------
+   FILTRO
+----------------------------------------- */
+function aplicarFiltro() {
+  const mes = document.getElementById("filtroMes").value;
+  const ano = document.getElementById("filtroAno").value.trim();
+
+  return lancamentos.filter(l => {
+    const d = new Date(l.data + "T00:00:00");
+    const m = d.getMonth() + 1;
+    const y = d.getFullYear();
+
+    if (mes && parseInt(mes) !== m) return false;
+    if (ano && parseInt(ano) !== y) return false;
+
+    return true;
+  });
+}
+
+/* -----------------------------------------
+   RENDERIZAR CATEGORIAS
+----------------------------------------- */
+function renderizarCategorias() {
+  const select = document.getElementById("categoria");
+  select.innerHTML = "";
+
+  categorias.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c.nome;
+    opt.textContent = c.nome;
+    select.appendChild(opt);
+  });
+
+  const ul = document.getElementById("listaCategorias");
+  ul.innerHTML = "";
+
+  categorias.forEach((c, index) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<i class="${c.icone}"></i> ${c.nome}`;
+
+    if (!["Água", "Luz", "Mercado", "Aluguel", "Outras"].includes(c.nome)) {
+      const btn = document.createElement("button");
+      btn.textContent = "x";
+      btn.className = "btn-danger";
+      btn.style.width = "24px";
+      btn.style.fontSize = "0.7rem";
+
+      btn.onclick = () => {
+        if (confirm("Remover categoria '" + c.nome + "'?")) {
+          categorias.splice(index, 1);
+          salvarCategorias();
+          renderizarCategorias();
+        }
+      };
+
+      li.appendChild(btn);
+    }
+
+    ul.appendChild(li);
+  });
+}
+
+/* -----------------------------------------
+   RENDERIZAR TABELA
+----------------------------------------- */
+function renderizarTabela() {
+  const tbody = document.querySelector("#tabelaLancamentos tbody");
+  tbody.innerHTML = "";
+
+  const filtrados = aplicarFiltro();
+
+  filtrados.forEach((l) => {
+    const categoriaObj = categorias.find(c => c.nome === l.categoria);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${l.data}</td>
+      <td>${l.tipo === "entrada" ? "Entrada" : "Saída"}</td>
+      <td><i class="${categoriaObj ? categoriaObj.icone : 'fa-solid fa-star'}"></i> ${l.categoria}</td>
+      <td>${l.descricao}</td>
+      <td>${formatarMoeda(l.valor)}</td>
+      <td><button class="btn-danger" onclick="excluirLancamento(${lancamentos.indexOf(l)})">Excluir</button></td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+
+  atualizarResumo(filtrados);
+  atualizarGraficos(filtrados);
+}
+/* -----------------------------------------
+   GRÁFICOS
+----------------------------------------- */
+function atualizarGraficos(lista) {
+
+  /* --- GRÁFICO DE PIZZA --- */
+  const categoriasMap = {};
+
+  lista.forEach(l => {
+    if (l.tipo === "saida") {
+      if (!categoriasMap[l.categoria]) categoriasMap[l.categoria] = 0;
+      categoriasMap[l.categoria] += l.valor;
+    }
+  });
+
+  const labels = Object.keys(categoriasMap);
+  const valores = Object.values(categoriasMap);
+
+  if (graficoCategorias) graficoCategorias.destroy();
+
+  graficoCategorias = new Chart(
+    document.getElementById("graficoCategorias"),
+    {
+      type: "doughnut",
+      data: {
+        labels,
+        datasets: [{
+          data: valores,
+          backgroundColor: [
+            "#3498db", "#e74c3c", "#f1c40f", "#2ecc71", "#9b59b6",
+            "#e67e22", "#1abc9c", "#34495e", "#8e44ad", "#16a085"
+          ]
+        }]
+      },
+      options: { plugins: { legend: { position: "bottom" } } }
+    }
+  );
+
+  /* --- GRÁFICO DE EVOLUÇÃO --- */
+  const ordenados = [...lista].sort((a, b) => new Date(a.data) - new Date(b.data));
+
+  let saldo = 0;
+  const labelsEvo = [];
+  const valoresEvo = [];
+
+  ordenados.forEach(l => {
+    saldo += l.tipo === "entrada" ? l.valor : -l.valor;
+    labelsEvo.push(l.data);
+    valoresEvo.push(saldo);
+  });
+
+  if (graficoEvolucao) graficoEvolucao.destroy();
+
+  graficoEvolucao = new Chart(
+    document.getElementById("graficoEvolucao"),
+    {
+      type: "line",
+      data: {
+        labels: labelsEvo,
+        datasets: [{
+          label: "Saldo acumulado",
+          data: valoresEvo,
+          borderColor: "#4b79ff",
+          backgroundColor: "rgba(75,121,255,0.2)",
+          tension: 0.2,
+          fill: true
+        }]
+      },
+      options: { plugins: { legend: { position: "bottom" } } }
+    }
+  );
+
+  /* --- GRÁFICO DE BARRAS --- */
+  if (graficoBarras) graficoBarras.destroy();
+
+  graficoBarras = new Chart(
+    document.getElementById("graficoBarras"),
+    {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "Gastos por categoria",
+          data: valores,
+          backgroundColor: "#e67e22"
+        }]
+      },
+      options: {
+        plugins: { legend: { position: "bottom" } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: v => "R$ " + v.toFixed(2).replace(".", ",")
+            }
+          }
+        }
+      }
+    }
+  );
+}
+
+/* -----------------------------------------
+   ADICIONAR LANÇAMENTO
+----------------------------------------- */
+function adicionarLancamento() {
+  const tipo = document.getElementById("tipo").value;
+  const categoria = document.getElementById("categoria").value;
+  const descricao = document.getElementById("descricao").value.trim();
+  let valorStr = document.getElementById("valor").value.trim();
+  const data = document.getElementById("data").value;
+
+  if (!descricao || !valorStr || !data) {
+    alert("Preencha todos os campos.");
+    return;
+  }
+
+  valorStr = valorStr.replace(/\./g, "").replace(",", ".");
+  const valor = parseFloat(valorStr);
+
+  if (isNaN(valor) || valor <= 0) {
+    alert("Digite um valor válido. Ex: 10,50");
+    return;
+  }
+
+  lancamentos.push({ tipo, categoria, descricao, valor, data });
+  salvarDados();
+  renderizarTabela();
+
+  document.getElementById("descricao").value = "";
+  document.getElementById("valor").value = "";
+  document.getElementById("data").value = "";
+}
+
+/* -----------------------------------------
+   EXCLUIR LANÇAMENTO
+----------------------------------------- */
+function excluirLancamento(index) {
+  if (confirm("Excluir este lançamento?")) {
+    lancamentos.splice(index, 1);
+    salvarDados();
+    renderizarTabela();
+  }
+}
+
+/* -----------------------------------------
+   EXPORTAR CSV
+----------------------------------------- */
+function exportarCSV() {
+  if (lancamentos.length === 0) return alert("Sem dados.");
+
+  let csv = "Data;Tipo;Categoria;Descrição;Valor\n";
+
+  lancamentos.forEach(l => {
+    csv += `${l.data};${l.tipo};${l.categoria};${l.descricao};${l.valor.toFixed(2).replace(".", ",")}\n`;
+  });
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "orcamento.csv";
+  a.click();
+}
+
+/* -----------------------------------------
+   EXPORTAR PDF
+----------------------------------------- */
+function exportarPDF() {
+  if (lancamentos.length === 0) return alert("Sem dados.");
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFontSize(14);
+  doc.text("Relatório de Orçamento Doméstico", 10, 10);
+
+  let y = 20;
+
+  lancamentos.forEach(l => {
+    if (y > 280) {
+      doc.addPage();
+      y = 20;
+    }
+
+    doc.text(`${l.data} - ${l.tipo} - ${l.categoria} - ${l.descricao} - R$ ${l.valor.toFixed(2)}`, 10, y);
+    y += 8;
+  });
+
+  doc.save("orcamento.pdf");
+}
+
+/* -----------------------------------------
+   BACKUP / RESTAURAR
+----------------------------------------- */
+function backupDados() {
+  const dados = { lancamentos, categorias };
+  const blob = new Blob([JSON.stringify(dados)], { type: "application/json" });
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "backup_orcamento.json";
+  a.click();
+}
+
+function restaurarBackup(arquivo) {
+  const reader = new FileReader();
+
+  reader.onload = e => {
+    try {
+      const dados = JSON.parse(e.target.result);
+
+      lancamentos = dados.lancamentos || [];
+      categorias = dados.categorias || [];
+
+      salvarDados();
+      salvarCategorias();
+      renderizarCategorias();
+      renderizarTabela();
+
+      alert("Backup restaurado com sucesso.");
+    } catch {
+      alert("Arquivo inválido.");
+    }
+  };
+
+  reader.readAsText(arquivo);
+}
+
+/* -----------------------------------------
+   MODO ESCURO
+----------------------------------------- */
+function alternarTema() {
+  const ativo = document.getElementById("toggleTema").checked;
+
+  if (ativo) {
+    document.body.classList.add("dark");
+    localStorage.setItem(STORAGE_TEMA_KEY, "dark");
+  } else {
+    document.body.classList.remove("dark");
+    localStorage.setItem(STORAGE_TEMA_KEY, "light");
+  }
+}
+
+/* -----------------------------------------
+   EVENTOS
+----------------------------------------- */
+document.getElementById("btnAdicionar").onclick = adicionarLancamento;
+document.getElementById("btnExportarCSV").onclick = exportarCSV;
+document.getElementById("btnExportarPDF").onclick = exportarPDF;
+document.getElementById("btnImprimir").onclick = () => window.print();
+document.getElementById("btnBackup").onclick = backupDados;
+
+document.getElementById("btnRestaurar").onclick = () => {
+  document.getElementById("inputRestaurar").click();
+};
+
+document.getElementById("inputRestaurar").onchange = e => {
+  if (e.target.files.length > 0) restaurarBackup(e.target.files[0]);
+};
+
+document.getElementById("btnLimpar").onclick = () => {
+  if (confirm("Apagar tudo?")) {
+    lancamentos = [];
+    salvarDados();
+    renderizarTabela();
+  }
+};
+
+document.getElementById("btnAplicarFiltro").onclick = renderizarTabela;
+document.getElementById("toggleTema").onchange = alternarTema;
+
+/* -----------------------------------------
+   SERVICE WORKER
+----------------------------------------- */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+
+/* -----------------------------------------
+   INICIALIZAÇÃO
+----------------------------------------- */
+carregarDados();
+renderizarCategorias();
+renderizarTabela();
+</script>
+
+</body>
+</html>
